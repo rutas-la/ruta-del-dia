@@ -252,7 +252,7 @@
     <div class="logo">↯</div>
     <div style="flex:1">
       <h1>Ruta del Día</h1>
-      <p>Optimizador de entregas · orden inteligente de paradas · <b id="appVer">v30</b></p>
+      <p>Optimizador de entregas · orden inteligente de paradas · <b id="appVer">v31</b></p>
     </div>
     <button id="btnHist" title="Historial">🕘</button>
   </header>
@@ -1526,7 +1526,8 @@ if("serviceWorker" in navigator){
 function buildDefaultTpl(){
   const biz = $("bizName").value.trim();
   const cosa = $("bizWord").value || "pedido";
-  const quien = biz ? "Te saluda {tienda} 🚚" : "Soy tu repartidor 🚚";
+  const em = {moto:"🛵", auto:"🚗", camioneta:"🚚"}[vehName] || "🚚";
+  const quien = biz ? `Te saluda {tienda} ${em}` : `Soy tu repartidor ${em}`;
   return `¡Hola! ${quien}. Tu ${cosa} está en camino a {direccion}. Llegada estimada: entre las {desde} y las {hasta} hs. ¡Cualquier cosa me respondés por acá!`;
 }
 
@@ -1602,10 +1603,32 @@ function trkUndo(p,i){
   TRK.set(p.trk.w,{p,i}); trkEnsureWatch();
 }
 
+/* acomoda la dirección para el mensaje: mayúsculas y coma antes del barrio (no toca lo guardado) */
+function prettyAddr(a){
+  let t=(a||"").replace(/\s+/g," ").trim();
+  if(!t) return t;
+  const CON=new Set(["de","del","la","las","los","el","y","e","a","en"]);
+  if(!t.includes(",")){
+    const m=t.match(/^(.*\d+)\s+([^\d,]+)$/);
+    if(m && !CON.has(m[2].trim().split(" ")[0].toLowerCase())) t=m[1]+", "+m[2];
+  }
+  const allUp=!/[a-záéíóúñ]/.test(t);
+  return t.split(" ").map((w,i)=>{
+    const core=w.replace(/[.,]$/,""), tail=w.slice(core.length);
+    const lw=core.toLowerCase();
+    if(/^(av|avda|ave)$/.test(lw)) return "Av."+tail.replace(".","");
+    if(/^(bv|bvd|blvd)$/.test(lw)) return "Bv."+tail.replace(".","");
+    if(/^(pje)$/.test(lw)) return "Pje."+tail.replace(".","");
+    if(/^\d/.test(core) || (!allUp && /^[A-ZÁÉÍÓÚÑ]{2,4}$/.test(core)) || core.startsWith("#")) return w;
+    if(i>0 && CON.has(lw)) return lw+tail;
+    return core.charAt(0).toUpperCase()+core.slice(1).toLowerCase()+tail;
+  }).join(" ");
+}
+
 function fillTpl(tpl, dir, desde, hasta){
   return tpl
     .replaceAll("{tienda}", $("bizName").value.trim() || "tu repartidor")
-    .replaceAll("{direccion}", dir)
+    .replaceAll("{direccion}", prettyAddr(dir))
     .replaceAll("{desde}", desde)
     .replaceAll("{hasta}", hasta);
 }
@@ -1653,7 +1676,7 @@ try{
   const prefWord = localStorage.getItem("rdd_word"); if(prefWord) $("bizWord").value = prefWord;
 }catch(e){}
 $("navApp").addEventListener("change", ()=>{ try{ localStorage.setItem("rdd_nav", $("navApp").value); }catch(e){} });
-$("veh").addEventListener("click", ()=>{ try{ localStorage.setItem("rdd_veh", vehName); }catch(e){} });
+$("veh").addEventListener("click", ()=>{ try{ localStorage.setItem("rdd_veh", vehName); }catch(e){} refreshTplUI(true); });
 $("bizName").addEventListener("input", ()=>{ try{ localStorage.setItem("rdd_biz", $("bizName").value); }catch(e){} });
 $("bizWord").addEventListener("change", ()=>{ try{ localStorage.setItem("rdd_word", $("bizWord").value); }catch(e){} });
 refreshTplUI(true);
