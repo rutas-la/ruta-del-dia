@@ -252,7 +252,7 @@
     <div class="logo">↯</div>
     <div style="flex:1">
       <h1>Ruta del Día</h1>
-      <p>Optimizador de entregas · orden inteligente de paradas · <b id="appVer">v29</b></p>
+      <p>Optimizador de entregas · orden inteligente de paradas · <b id="appVer">v30</b></p>
     </div>
     <button id="btnHist" title="Historial">🕘</button>
   </header>
@@ -1549,10 +1549,28 @@ async function rpc(fn,body){
   }catch(e){ return false; }
 }
 function trkLeft(i){ let n=0; if(!currentTrip) return null; for(let j=0;j<i-1;j++){ if(currentTrip.stops[j] && !currentTrip.stops[j].done) n++; } return n; }
+function getPos(maxAgeMs){
+  return new Promise(res=>{
+    if(!navigator.geolocation){ res(null); return; }
+    navigator.geolocation.getCurrentPosition(
+      pos=>{ trkPos={lat:pos.coords.latitude,lon:pos.coords.longitude}; res(trkPos); },
+      ()=>res(trkPos||userPos||null),
+      {enableHighAccuracy:true,maximumAge:maxAgeMs||0,timeout:7000}
+    );
+  });
+}
+async function trkPushNow(){
+  if(!TRK.size) return;
+  const pos=await getPos(10000); if(!pos) return;
+  trkLast=Date.now();
+  TRK.forEach((v,w)=>rpc("update_track",{p_write:w,p_lat:pos.lat,p_lon:pos.lon,p_left:trkLeft(v.i),
+    p_from:v.p.etaFrom||null,p_to:v.p.etaTo||null,p_status:"active"}));
+}
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") trkPushNow(); });
 async function trkStart(p,i){
   if(!p.trk){
     const t={r:rnd(),w:rnd()};
-    const pos=trkPos||userPos||null;
+    const pos=await getPos(15000);
     const ok=await rpc("create_track",{p_read:t.r,p_write:t.w,p_store:$("bizName").value.trim()||"Tu repartidor",
       p_from:p.etaFrom||"",p_to:p.etaTo||"",p_left:trkLeft(i),p_lat:pos?pos.lat:null,p_lon:pos?pos.lon:null});
     if(!ok) return null;
@@ -1560,6 +1578,7 @@ async function trkStart(p,i){
   }
   TRK.set(p.trk.w,{p,i});
   trkEnsureWatch();
+  trkPushNow();
   return p.trk.r;
 }
 function trkEnsureWatch(){

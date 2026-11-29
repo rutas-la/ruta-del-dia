@@ -39,7 +39,7 @@ async function tick(){
     if(!d){end("Este enlace venció","El pedido ya fue entregado o el enlace dejó de estar activo.");return;}
     if(d.store)$("st").textContent=d.store;
     if(d.status==="done"){end("✓ Tu pedido fue entregado","¡Gracias! Si algo salió mal, escribile directamente a "+(d.store||"la tienda")+".");return;}
-    if(d.lat==null){$("big").textContent="Esperando la ubicación del repartidor…";$("sm").textContent="";}
+    if(d.lat==null){$("big").textContent="Esperando la ubicación del repartidor…";$("sm").textContent="Aparece cuando el repartidor abre su app. Esta página se actualiza sola.";}
     else{
       const ll=[d.lat,d.lon];
       if(!mk){mk=L.marker(ll,{icon:L.divIcon({html:'<div class="moto">🛵</div>',className:"",iconSize:[34,34],iconAnchor:[17,17]})}).addTo(map);}
