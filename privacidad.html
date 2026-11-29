@@ -17,7 +17,7 @@
 <body>
 <div class="card">
 <h1>Política de Privacidad — Ruta del Día</h1>
-<p class="fecha">Última actualización: noviembre de 2026</p>
+<p class="fecha">Última actualización: 29 de noviembre de 2026</p>
 
 <p><b>Ruta del Día</b> es una aplicación de planificación y optimización de rutas de
 entrega. Esta política describe qué datos maneja la aplicación y cómo los trata.</p>
@@ -25,7 +25,7 @@ entrega. Esta política describe qué datos maneja la aplicación y cómo los tr
 <h2>Principio general: tus datos quedan en tu dispositivo</h2>
 <p>Ruta del Día no tiene servidores propios, no requiere crear una cuenta y no
 recopila, almacena ni transmite datos personales a sus desarrolladores ni a terceros
-con fines comerciales. Toda la información que la aplicación guarda (historial de
+con fines comerciales, salvo la función opcional de seguimiento en vivo descripta más abajo. Toda la información que la aplicación guarda (historial de
 repartos, direcciones, teléfonos de destinatarios, datos de quien recibe una entrega
 y kilómetros recorridos) se almacena únicamente en la memoria local del dispositivo
 del usuario. El usuario puede borrar todo el historial en cualquier momento desde la
@@ -70,6 +70,17 @@ ni a las conversaciones del usuario.</p>
 foto se reduce de tamaño y se guarda únicamente en la memoria local del dispositivo; no se
 sube a ningún servidor. Se elimina al deshacer la entrega, al borrar el historial o al
 desinstalar la aplicación. La cámara solo se usa cuando el usuario toca el botón de foto.</p>
+
+<h2>Seguimiento en vivo para el cliente (opcional)</h2>
+<p>Cuando el usuario toca "Avisar" con la opción de seguimiento activada, la aplicación
+crea un enlace único que se envía al cliente por WhatsApp. Mientras la aplicación está
+abierta y hasta que el usuario marca la entrega como realizada, se envía la posición del
+dispositivo (latitud y longitud), el horario estimado de llegada, el nombre de la tienda
+y la cantidad de paradas pendientes a un servidor de Supabase, desde donde el cliente
+puede verla con ese enlace. No se envían la dirección del cliente, su teléfono ni su
+nombre. Al marcar la entrega, la ubicación se borra y el enlace deja de mostrarla; los
+registros se eliminan automáticamente a las pocas horas. El usuario puede desactivar esta
+función en cualquier momento desde la configuración del mensaje.</p>
 
 <h2>Datos de terceros cargados por el usuario</h2>
 <p>El usuario puede registrar datos de los destinatarios de sus entregas (dirección,

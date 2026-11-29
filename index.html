@@ -252,7 +252,7 @@
     <div class="logo">↯</div>
     <div style="flex:1">
       <h1>Ruta del Día</h1>
-      <p>Optimizador de entregas · orden inteligente de paradas · <b id="appVer">v28</b></p>
+      <p>Optimizador de entregas · orden inteligente de paradas · <b id="appVer">v29</b></p>
     </div>
     <button id="btnHist" title="Historial">🕘</button>
   </header>
@@ -366,6 +366,8 @@ Defensa 800, San Telmo | +5491133445566"></textarea>
     <textarea id="msgTpl" style="min-height:90px;font-size:14px"></textarea>
     <div class="hint">Las palabras entre llaves se reemplazan solas en cada parada:
     <b>{direccion}</b>, <b>{desde}</b> y <b>{hasta}</b> (horarios), <b>{tienda}</b> (tu nombre).</div>
+    <label style="display:flex;gap:10px;align-items:center;margin-top:14px;font-weight:600"><input type="checkbox" id="trackOn" checked style="width:auto;margin:0"> 📍 Incluir seguimiento en vivo en el aviso</label>
+    <div class="hint">Al tocar "Avisar", el cliente recibe un enlace donde ve tu moto en el mapa, <b>solo hasta que marques la entrega</b>. Funciona con la app abierta y la pantalla encendida.</div>
     <button class="btn btn-ghost" id="btnTplReset" style="margin-top:8px;padding:9px;font-size:13px">↺ Restaurar mensaje por defecto</button>
 
     <label style="margin-top:14px">Así lo va a recibir el cliente:</label>
@@ -1158,11 +1160,12 @@ function renderResults(points, result, roundtrip, engine){
           if(pendingPhoto){ currentTrip.stops[i-1].p=1; photoPut(currentTrip.id+"_"+(i-1), pendingPhoto); }
           saveTrip();
         }
+        trkDone(p);
         resyncETAs(); updateCounter(); refreshLive();
       };
 
       const undoDone = ()=>{
-        div.classList.remove("done"); setPrev(null);
+        div.classList.remove("done"); setPrev(null); trkUndo(p,i);
         div.querySelector(".okbtn").textContent="✓ Entregado";
         const old=div.querySelector(".recvInfo"); if(old) old.remove();
         if(currentTrip && currentTrip.stops[i-1]){
@@ -1190,9 +1193,13 @@ function renderResults(points, result, roundtrip, engine){
       rf.querySelector(".recvName").addEventListener("click", ev=>ev.stopPropagation());
       rf.querySelector(".recvDni").addEventListener("click", ev=>ev.stopPropagation());
       div.querySelector(".nav:not(.okbtn):not(.wa)").addEventListener("click", ev=>ev.stopPropagation());
-      div.querySelector(".wa").addEventListener("click", ev=>{
+      div.querySelector(".wa").addEventListener("click", async ev=>{
         ev.preventDefault(); ev.stopPropagation();
-        const msg = fillTpl(currentTpl(), p.original, p.etaFrom, p.etaTo);
+        let msg = fillTpl(currentTpl(), p.original, p.etaFrom, p.etaTo);
+        if(trackEnabled()){
+          const tk = await trkStart(p,i);
+          if(tk) msg += "\n\n📍 Seguí tu pedido en vivo: "+SEGUIR_URL+"?t="+tk;
+        }
         const url = p.phone
           ? `https://api.whatsapp.com/send?phone=${p.phone}&text=${encodeURIComponent(msg)}`
           : `https://wa.me/?text=${encodeURIComponent(msg)}`;
@@ -1521,6 +1528,59 @@ function buildDefaultTpl(){
   const cosa = $("bizWord").value || "pedido";
   const quien = biz ? "Te saluda {tienda} 🚚" : "Soy tu repartidor 🚚";
   return `¡Hola! ${quien}. Tu ${cosa} está en camino a {direccion}. Llegada estimada: entre las {desde} y las {hasta} hs. ¡Cualquier cosa me respondés por acá!`;
+}
+
+/* ─────────── seguimiento en vivo para el cliente (Supabase) ─────────── */
+const SUPA_URL="https://kildnbmdkvmdcmlfbffd.supabase.co";
+const SUPA_KEY="sb_publishable_VBh7962LilLBipHeRCZliQ_5LLPmbFj";
+const SEGUIR_URL="https://rutas-la.github.io/ruta-del-dia/seguir.html";
+const TRK=new Map();            // código secreto -> {p, i}
+let trkWatch=null, trkLast=0, trkPos=null;
+const trackEnabled=()=>SUPA_KEY.length>30 && !SUPA_KEY.startsWith("PEGAR") && $("trackOn") && $("trackOn").checked;
+try{ if(localStorage.getItem("rdd_track")==="0") $("trackOn").checked=false; }catch(e){}
+$("trackOn").addEventListener("change",()=>{ try{ localStorage.setItem("rdd_track",$("trackOn").checked?"1":"0"); }catch(e){} });
+function rnd(){ const a=new Uint8Array(16); crypto.getRandomValues(a); return [...a].map(b=>b.toString(16).padStart(2,"0")).join(""); }
+async function rpc(fn,body){
+  try{
+    const h={apikey:SUPA_KEY,"Content-Type":"application/json"};
+    if(SUPA_KEY.startsWith("eyJ")) h.Authorization="Bearer "+SUPA_KEY;
+    const r=await fetch(SUPA_URL+"/rest/v1/rpc/"+fn,{method:"POST",headers:h,body:JSON.stringify(body)});
+    return r.ok;
+  }catch(e){ return false; }
+}
+function trkLeft(i){ let n=0; if(!currentTrip) return null; for(let j=0;j<i-1;j++){ if(currentTrip.stops[j] && !currentTrip.stops[j].done) n++; } return n; }
+async function trkStart(p,i){
+  if(!p.trk){
+    const t={r:rnd(),w:rnd()};
+    const pos=trkPos||userPos||null;
+    const ok=await rpc("create_track",{p_read:t.r,p_write:t.w,p_store:$("bizName").value.trim()||"Tu repartidor",
+      p_from:p.etaFrom||"",p_to:p.etaTo||"",p_left:trkLeft(i),p_lat:pos?pos.lat:null,p_lon:pos?pos.lon:null});
+    if(!ok) return null;
+    p.trk=t;
+  }
+  TRK.set(p.trk.w,{p,i});
+  trkEnsureWatch();
+  return p.trk.r;
+}
+function trkEnsureWatch(){
+  if(trkWatch!==null || !navigator.geolocation) return;
+  trkWatch=navigator.geolocation.watchPosition(pos=>{
+    trkPos={lat:pos.coords.latitude,lon:pos.coords.longitude};
+    const now=Date.now(); if(now-trkLast<20000) return; trkLast=now;
+    TRK.forEach((v,w)=>rpc("update_track",{p_write:w,p_lat:trkPos.lat,p_lon:trkPos.lon,p_left:trkLeft(v.i),
+      p_from:v.p.etaFrom||null,p_to:v.p.etaTo||null,p_status:"active"}));
+  },()=>{},{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+}
+function trkStopWatchIfIdle(){ if(!TRK.size && trkWatch!==null){ navigator.geolocation.clearWatch(trkWatch); trkWatch=null; } }
+function trkDone(p){
+  if(!p.trk) return;
+  rpc("update_track",{p_write:p.trk.w,p_status:"done"});
+  TRK.delete(p.trk.w); trkStopWatchIfIdle();
+}
+function trkUndo(p,i){
+  if(!p.trk) return;
+  rpc("update_track",{p_write:p.trk.w,p_status:"active"});
+  TRK.set(p.trk.w,{p,i}); trkEnsureWatch();
 }
 
 function fillTpl(tpl, dir, desde, hasta){
