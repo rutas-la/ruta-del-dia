@@ -243,6 +243,7 @@
   @media (prefers-reduced-motion:reduce){ .udot{animation:none;box-shadow:0 0 0 4px rgba(26,115,232,.25)} }
 
   @media (min-width:700px){ #map{height:420px} }
+.pkgTag{display:inline-block;background:#fff4d6;color:#7a4b00;border:1px solid #f0c36b;border-radius:8px;padding:2px 8px;font-weight:700;font-size:13px;margin-bottom:4px}
 </style>
 </head>
 <body>
@@ -252,7 +253,7 @@
     <div class="logo">↯</div>
     <div style="flex:1">
       <h1>Ruta del Día</h1>
-      <p>Optimizador de entregas · orden inteligente de paradas · <b id="appVer">v31</b></p>
+      <p>Optimizador de entregas · orden inteligente de paradas · <b id="appVer">v32</b></p>
     </div>
     <button id="btnHist" title="Historial">🕘</button>
   </header>
@@ -875,7 +876,8 @@ function renderVerify(){
           <div style="font-weight:600;font-size:14px">${escapeHtml(p.original)}</div>
           <div class="found">📍 ${escapeHtml(shortDisplay(p.display))}</div>
           ${far?'<div class="warn">⚠ Queda a más de 60 km de la salida — revisala</div>':""}
-          ${p.isStart?"":`<input type="tel" data-ph="${idx}" placeholder="📲 Teléfono del destinatario (opcional)" value="${escapeHtml(p.phoneRaw||"")}" style="margin-top:8px;font-size:14px;padding:8px 10px">`}
+          ${p.isStart?"":`<input type="tel" data-ph="${idx}" placeholder="📲 Teléfono del destinatario (opcional)" value="${escapeHtml(p.phoneRaw||"")}" style="margin-top:8px;font-size:14px;padding:8px 10px">
+          <input type="text" data-pk="${idx}" maxlength="20" placeholder="📦 N° de paquete o pedido (opcional)" value="${escapeHtml(p.pkg||"")}" style="margin-top:6px;font-size:14px;padding:8px 10px">`}
         </div>
         <div class="act">
           <button class="vbtn" data-edit="${idx}">✏️</button>
@@ -910,6 +912,8 @@ async function lookupSingle(line){
 $("verList").addEventListener("input", e=>{
   const inp = e.target.closest("input[data-ph]");
   if(inp) gPoints[+inp.dataset.ph].phoneRaw = inp.value;
+  const pk = e.target.closest("input[data-pk]");
+  if(pk) gPoints[+pk.dataset.pk].pkg = pk.value.trim();
 });
 
 $("verList").addEventListener("click", async e=>{
@@ -926,7 +930,7 @@ $("verList").addEventListener("click", async e=>{
     b.textContent="…"; b.disabled=true;
     try{
       const np = await lookupSingle(val);
-      if(np){ gPoints[idx] = {...np, isStart:gPoints[idx].isStart, phoneRaw:gPoints[idx].phoneRaw, phone:np.phone||gPoints[idx].phone}; editIdx=-1; }
+      if(np){ gPoints[idx] = {...np, isStart:gPoints[idx].isStart, phoneRaw:gPoints[idx].phoneRaw, pkg:gPoints[idx].pkg||"", phone:np.phone||gPoints[idx].phone}; editIdx=-1; }
       else alert("Tampoco se encontró así. Probá con calle + altura + barrio.");
     }catch(err){ alert("Error buscando la dirección. Probá de nuevo."); }
     renderVerify(); return;
@@ -952,6 +956,9 @@ $("btnConfirm").addEventListener("click", ()=>{
   // lectura directa de los campos de teléfono (independiente de eventos del teclado)
   document.querySelectorAll("#verList input[data-ph]").forEach(inp=>{
     gPoints[+inp.dataset.ph].phoneRaw = inp.value;
+  });
+  document.querySelectorAll("#verList input[data-pk]").forEach(inp=>{
+    gPoints[+inp.dataset.pk].pkg = inp.value.trim();
   });
   gPoints.forEach(p=>{
     if(p.phoneRaw!==undefined){
@@ -1067,7 +1074,7 @@ function renderResults(points, result, roundtrip, engine){
     veh: vehName,
     plannedKm: +(result.totalDist/1000).toFixed(1),
     gpsKm: 0,
-    stops: ordered.slice(1).map(p=>({a:p.original, done:false, t:null}))
+    stops: ordered.slice(1).map(p=>({a:p.original, k:p.pkg||"", done:false, t:null}))
   };
   saveTrip();
 
@@ -1101,6 +1108,7 @@ function renderResults(points, result, roundtrip, engine){
       : `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}&travelmode=driving`;
     div.innerHTML = `${badge}
       <div class="info">
+        ${i>0 && p.pkg ? `<div class="pkgTag">📦 N° ${escapeHtml(p.pkg)}</div>` : ""}
         <div class="addr">${escapeHtml(p.original)}</div>
         <div class="meta">${meta}</div>
         ${i>0 && p.phone ? `<div class="meta" style="color:var(--ok)">📲 +${p.phone}</div>` : ""}
@@ -1196,6 +1204,7 @@ function renderResults(points, result, roundtrip, engine){
       div.querySelector(".wa").addEventListener("click", async ev=>{
         ev.preventDefault(); ev.stopPropagation();
         let msg = fillTpl(currentTpl(), p.original, p.etaFrom, p.etaTo);
+        if(p.pkg) msg += "\n📦 Pedido N° "+p.pkg;
         if(trackEnabled()){
           const tk = await trkStart(p,i);
           if(tk) msg += "\n\n📍 Seguí tu pedido en vivo: "+SEGUIR_URL+"?t="+tk;
@@ -1425,7 +1434,7 @@ function renderHist(){
         const hora=s.t? locTime(new Date(s.t)) : "";
         const recv=s.r && (s.r.w||s.r.n||s.r.d) ? " · Recibió "+[s.r.w,s.r.n].filter(Boolean).join(": ")+(s.r.d?" (DNI "+s.r.d+")":"") : "";
         const ph = s.p ? ` · <span class="photoLink" data-k="${t.id}_${j}">📷 foto</span>` : "";
-        return `<div class="hstop ${s.done?"hdone":""}">${s.done?"✓":"○"} ${s.a.replace(/</g,"&lt;")}${hora?" · "+hora:""}${recv.replace(/</g,"&lt;")}${ph}</div>`;
+        return `<div class="hstop ${s.done?"hdone":""}">${s.done?"✓":"○"} ${s.k?"📦"+String(s.k).replace(/</g,"&lt;")+" · ":""}${s.a.replace(/</g,"&lt;")}${hora?" · "+hora:""}${recv.replace(/</g,"&lt;")}${ph}</div>`;
       }).join("");
     det.addEventListener("click", ev=>{ const l=ev.target.closest(".photoLink"); if(l) showPhoto(l.dataset.k); });
     L.appendChild(det);
