@@ -253,7 +253,7 @@
     <div class="logo">↯</div>
     <div style="flex:1">
       <h1>Ruta del Día</h1>
-      <p>Optimizador de entregas · orden inteligente de paradas · <b id="appVer">v36</b></p>
+      <p>Optimizador de entregas · orden inteligente de paradas · <b id="appVer">v37</b></p>
     </div>
     <button id="btnHist" title="Historial">🕘</button>
   </header>
@@ -1129,9 +1129,9 @@ function renderResults(points, result, roundtrip, engine, restore){
         ${i>0 && p.phone ? `<div class="meta" style="color:var(--ok)">📲 +${p.phone}</div>` : ""}
       </div>
       ${i>0?`<div style="display:flex;flex-direction:column;gap:6px;flex:none">
-        <a class="nav okbtn" href="#">✓ Entregado</a>
         <a class="nav" href="${navUrl}" target="_blank">Ir ➜</a>
         <a class="nav wa" href="#">${p.phone?"📲 Avisar ✓":"📲 Avisar"}</a>
+        <a class="nav okbtn" href="#">✓ Entregado</a>
       </div>`:""}`;
     if(i>0){
       // formulario de quién recibe (se muestra al confirmar)
