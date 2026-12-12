@@ -253,7 +253,7 @@
     <div class="logo">↯</div>
     <div style="flex:1">
       <h1>Ruta del Día</h1>
-      <p>Optimizador de entregas · orden inteligente de paradas · <b id="appVer">v35</b></p>
+      <p>Optimizador de entregas · orden inteligente de paradas · <b id="appVer">v36</b></p>
     </div>
     <button id="btnHist" title="Historial">🕘</button>
   </header>
@@ -1074,14 +1074,16 @@ function fmtDur(s){
   return min>=60 ? Math.floor(min/60)+" h "+String(min%60).padStart(2,"0")+" min" : min+" min";
 }
 
-function renderResults(points, result, roundtrip, engine){
+let lastEngine="", lastRoundtrip=true;
+function renderResults(points, result, roundtrip, engine, restore){
   const svcMin = Math.max(0, +$("svcMin").value||0);
   const ordered = result.order.map(i=>points[i]);
-  lastOrdered = ordered; lastResult = result; lastSvcMin = svcMin;
+  lastOrdered = ordered; lastResult = result; lastSvcMin = svcMin; lastEngine = engine; lastRoundtrip = roundtrip;
 
   // registro para el historial
   liveKm = 0; lastFix = null;
-  currentTrip = {
+  if(restore){ currentTrip = restore; liveKm = (restore.gpsKm||0)*1000; }
+  else currentTrip = {
     id: Date.now(),
     date: new Date().toISOString(),
     veh: vehName,
@@ -1089,7 +1091,7 @@ function renderResults(points, result, roundtrip, engine){
     gpsKm: 0,
     stops: ordered.slice(1).map(p=>({a:p.original, k:p.pkg||"", done:false, t:null}))
   };
-  saveTrip();
+  if(!restore) saveTrip();
 
   const drive = result.totalDur * vehFactor;
   const service = svcMin*60 * (ordered.length-1);
@@ -1229,8 +1231,19 @@ function renderResults(points, result, roundtrip, engine){
         if(!w) window.location.href = url;
       });
     }
+    if(restore && i>0 && restore.stops[i-1] && restore.stops[i-1].done){
+      const st=restore.stops[i-1];
+      div.classList.add("done");
+      div.querySelector(".okbtn").textContent="↩ Deshacer";
+      const info=document.createElement("div"); info.className="recvInfo";
+      const r=st.r||{}; let label=[r.w, r.n].filter(Boolean).join(": ");
+      if(r.d) label += (label?" ":"")+"(DNI "+r.d+")";
+      info.textContent=`✓ ${st.t?locTime(new Date(st.t)):""}${label?" · Recibió "+label:""}${st.p?" · 📷":""}`;
+      div.querySelector(".info").appendChild(info);
+    }
     list.appendChild(div);
   });
+  if(restore){ resyncETAs(); updateCounter(); }
 
   /* links Google Maps encadenados (máx 10 puntos por link) */
   const gl=$("gmapsLinks"); gl.innerHTML="";
@@ -1281,7 +1294,8 @@ function renderResults(points, result, roundtrip, engine){
   const bounds = L.latLngBounds(ordered.map(p=>[p.lat,p.lon]));
   map.fitBounds(bounds,{padding:[30,30]});
 
-  $("results").scrollIntoView({behavior:"smooth"});
+  if(!restore) $("results").scrollIntoView({behavior:"smooth"});
+  saveActive();
 }
 
 /* ─────────── modo reparto (posición en vivo) ─────────── */
@@ -1405,6 +1419,7 @@ function saveTrip(){
     h.slice(60).forEach(t=>t.stops.forEach((s,j)=>{ if(s.p) photoDel(t.id+"_"+j); }));
     localStorage.setItem(HKEY, JSON.stringify(h.slice(0,60)));
   }catch(e){}
+  saveActive();
 }
 
 function tripKm(t){ return (t.gpsKm>0.3 ? t.gpsKm : t.plannedKm)||0; }
@@ -1519,6 +1534,7 @@ $("btnReset").addEventListener("click", ()=>{
   stopLive();
   $("results").style.display="none";
   $("verifyCard").style.display="none";
+  try{ localStorage.removeItem(AKEY); }catch(e){}
   window.scrollTo({top:0,behavior:"smooth"});
 });
 
@@ -1702,6 +1718,60 @@ $("veh").addEventListener("click", ()=>{ try{ localStorage.setItem("rdd_veh", ve
 $("bizName").addEventListener("input", ()=>{ try{ localStorage.setItem("rdd_biz", $("bizName").value); }catch(e){} });
 $("bizWord").addEventListener("change", ()=>{ try{ localStorage.setItem("rdd_word", $("bizWord").value); }catch(e){} });
 refreshTplUI(true);
+
+/* ─────────── guardado automático: borrador y ruta en curso ─────────── */
+const DKEY="rdd_draft_v1", AKEY="rdd_active_v1";
+function saveDraft(){
+  try{
+    localStorage.setItem(DKEY, JSON.stringify({
+      startAddr:$("startAddr").value, addrs:$("addrs").value, city:$("city").value, country:$("country").value,
+      svcMin:$("svcMin").value, roundtrip:$("roundtrip").checked, areaPref:$("areaPref").value, startGeo:startGeo
+    }));
+  }catch(e){}
+}
+function saveActive(){
+  try{
+    if(!lastOrdered || !currentTrip || $("results").style.display!=="block") return;
+    const res = Object.assign({}, lastResult, {order: lastOrdered.map((_,i)=>i)});
+    const snap = {points:lastOrdered, result:res, roundtrip:lastRoundtrip, engine:lastEngine, svcMin:$("svcMin").value, veh:vehName, f:vehFactor, trip:currentTrip};
+    try{ localStorage.setItem(AKEY, JSON.stringify(snap)); }
+    catch(e){ res.geometry=null; localStorage.setItem(AKEY, JSON.stringify(snap)); }
+  }catch(e){}
+}
+let _dT=null;
+function queueDraft(){ clearTimeout(_dT); _dT=setTimeout(saveDraft,400); }
+["startAddr","addrs","city","country","svcMin","roundtrip","areaPref"].forEach(id=>{
+  const el=$(id); el.addEventListener("input",queueDraft); el.addEventListener("change",queueDraft);
+});
+$("btnGeo").addEventListener("click",()=>setTimeout(saveDraft,3000));
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden"){ saveDraft(); saveActive(); } });
+window.addEventListener("pagehide",()=>{ saveDraft(); saveActive(); });
+
+(function restoreAll(){
+  try{
+    const d=JSON.parse(localStorage.getItem(DKEY)||"null");
+    if(d){
+      if(d.country) $("country").value=d.country;
+      if(d.city!==undefined) $("city").value=d.city;
+      if(d.startAddr!==undefined) $("startAddr").value=d.startAddr;
+      if(d.addrs!==undefined) $("addrs").value=d.addrs;
+      if(d.svcMin!==undefined) $("svcMin").value=d.svcMin;
+      if(d.roundtrip!==undefined) $("roundtrip").checked=d.roundtrip;
+      if(d.areaPref) $("areaPref").value=d.areaPref;
+      if(d.startGeo) startGeo=d.startGeo;
+    }
+  }catch(e){}
+  try{
+    const a=JSON.parse(localStorage.getItem(AKEY)||"null");
+    if(a && a.points && a.result && a.trip){
+      if(a.svcMin!==undefined) $("svcMin").value=a.svcMin;
+      vehName=a.veh||vehName; vehFactor=a.f||vehFactor;
+      renderResults(a.points, a.result, a.roundtrip, a.engine, a.trip);
+      const done=a.trip.stops.filter(x=>x.done).length;
+      $("engineNote").textContent += " · ruta recuperada ("+done+"/"+a.trip.stops.length+" entregadas)";
+    }
+  }catch(e){ try{ localStorage.removeItem(AKEY); }catch(_){} }
+})();
 </script>
 </body>
 </html>
