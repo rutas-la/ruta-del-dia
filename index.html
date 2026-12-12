@@ -207,6 +207,11 @@
   .noCode,.why{border:1.5px solid var(--line);background:#fff;border-radius:16px;padding:6px 11px;font-size:12.5px;font-weight:600;color:var(--ink-soft);cursor:pointer;font-family:inherit}
   .why.sel{border-color:var(--ok);color:var(--ok);background:#e9f8f1}
   .whyBox{display:none;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .rmBtn{display:inline-block;font-size:12px;color:#c0392b;font-weight:600;margin-top:5px;text-decoration:none}
+  .stop.done .rmBtn{display:none}
+  .rmForm{margin-top:8px;padding:9px;background:#fdf0ee;border:1.5px solid #f0b8b0;border-radius:10px}
+  #addForm{display:none;margin:0 0 12px;padding:12px;background:#f3faf7;border:1.5px solid #cde8dd;border-radius:12px}
+  #addForm input{margin-bottom:8px;font-size:15px}
   .recvInfo{font-size:12.5px;color:var(--ok);font-weight:600;margin-top:2px}
 
   .links{display:flex;flex-direction:column;gap:8px;margin-top:4px}
@@ -260,7 +265,7 @@
     <div class="logo">↯</div>
     <div style="flex:1">
       <h1>Ruta del Día</h1>
-      <p>Optimizador de entregas · orden inteligente de paradas · <b id="appVer">v39</b></p>
+      <p>Optimizador de entregas · orden inteligente de paradas · <b id="appVer">v40</b></p>
     </div>
     <button id="btnHist" title="Historial">🕘</button>
   </header>
@@ -429,6 +434,15 @@ Defensa 800, San Telmo | +5491133445566"></textarea>
 
     <div class="card">
       <h2>Orden de entregas <span style="font-weight:400;text-transform:none;letter-spacing:0">· toca una parada para marcarla como entregada</span></h2>
+      <button class="btn btn-ghost" id="btnAdd" style="margin:0 0 12px">➕ Agregar parada</button>
+      <div id="addForm">
+        <input type="text" id="addAddr" placeholder="Dirección de la nueva parada (calle, altura, barrio)">
+        <input type="tel" id="addPhone" placeholder="📲 Teléfono del destinatario (opcional)">
+        <input type="text" id="addPkg" maxlength="20" placeholder="📦 N° de paquete o pedido (opcional)">
+        <div class="codeMsg" id="addMsg"></div>
+        <button class="btn btn-main" id="btnAddGo" style="margin-bottom:8px">Agregar y reordenar</button>
+        <button class="btn btn-ghost" id="btnAddCancel">Cancelar</button>
+      </div>
       <div id="stopList"></div>
     </div>
 
@@ -1174,6 +1188,28 @@ function renderResults(points, result, roundtrip, engine, restore){
           <button data-w="">Sin dato</button>
         </div>`;
       div.querySelector(".info").appendChild(rf);
+      // quitar de la lista
+      const rmA=document.createElement("a"); rmA.className="rmBtn"; rmA.href="#"; rmA.textContent="🗑 Quitar de la lista";
+      const qf=document.createElement("div"); qf.className="rmForm"; qf.style.display="none";
+      qf.innerHTML=`<div class="codeMsg bad">¿Por qué quitas esta parada?</div>
+        <div class="whyBox" style="display:flex">
+          <button type="button" class="why" data-m="Cancelado por el cliente">Cancelado</button>
+          <button type="button" class="why" data-m="No pude entregar">No pude entregar</button>
+          <button type="button" class="why" data-m="Cliente ausente">Cliente ausente</button>
+          <button type="button" class="why" data-m="Agregada por error">Por error</button>
+          <button type="button" class="why" data-m="">← Volver</button>
+        </div>`;
+      rmA.addEventListener("click", ev=>{ ev.preventDefault(); ev.stopPropagation(); qf.style.display = qf.style.display==="none" ? "block" : "none"; });
+      qf.addEventListener("click", async ev=>{
+        ev.stopPropagation();
+        const b=ev.target.closest("button"); if(!b) return;
+        if(!b.dataset.m){ qf.style.display="none"; return; }
+        qf.querySelectorAll("button").forEach(x=>x.disabled=true);
+        const ok=await replan({remove:p, reason:b.dataset.m});
+        if(!ok) qf.querySelectorAll("button").forEach(x=>x.disabled=false);
+      });
+      div.querySelector(".info").appendChild(rmA);
+      div.querySelector(".info").appendChild(qf);
 
       let pendingPhoto=null;
       const pIn=rf.querySelector(".photoIn"), pPrev=rf.querySelector(".photoPrev"), pRm=rf.querySelector(".photoRm");
@@ -1521,7 +1557,7 @@ function renderHist(){
         const cvt = s.cv ? (s.cv==="ok" ? " · 🔐 código ✓" : " · sin código ("+s.cv.replace(/^sin:/,"")+")") : "";
         const ph = s.p ? ` · <span class="photoLink" data-k="${t.id}_${j}">📷 foto</span>` : "";
         return `<div class="hstop ${s.done?"hdone":""}">${s.done?"✓":"○"} ${s.k?"📦"+String(s.k).replace(/</g,"&lt;")+" · ":""}${s.a.replace(/</g,"&lt;")}${hora?" · "+hora:""}${recv.replace(/</g,"&lt;")}${cvt.replace(/</g,"&lt;")}${ph}</div>`;
-      }).join("");
+      }).join("")+(t.removed||[]).map(r=>`<div class="hstop">✗ ${r.k?"📦"+String(r.k).replace(/</g,"&lt;")+" · ":""}${String(r.a).replace(/</g,"&lt;")} · quitada (${String(r.m).replace(/</g,"&lt;")})</div>`).join("");
     det.addEventListener("click", ev=>{ const l=ev.target.closest(".photoLink"); if(l) showPhoto(l.dataset.k); });
     L.appendChild(det);
   });
@@ -1778,6 +1814,104 @@ $("veh").addEventListener("click", ()=>{ try{ localStorage.setItem("rdd_veh", ve
 $("bizName").addEventListener("input", ()=>{ try{ localStorage.setItem("rdd_biz", $("bizName").value); }catch(e){} });
 $("bizWord").addEventListener("change", ()=>{ try{ localStorage.setItem("rdd_word", $("bizWord").value); }catch(e){} });
 refreshTplUI(true);
+
+/* ─────────── agregar / quitar paradas a mitad de recorrido ─────────── */
+async function osrmRoute(pts, roundtrip){
+  const seq = roundtrip ? [...pts, pts[0]] : pts;
+  const coords = seq.map(p=>`${p.lon},${p.lat}`).join(";");
+  const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?geometries=geojson&overview=full&steps=false`);
+  if(!res.ok) throw new Error("OSRM HTTP "+res.status);
+  const d = await res.json();
+  if(d.code!=="Ok" || !d.routes || !d.routes.length) throw new Error("OSRM: "+(d.code||"sin ruta"));
+  const r=d.routes[0];
+  return {order:pts.map((_,i)=>i), legs:r.legs.map(l=>l.distance), legDurs:r.legs.map(l=>l.duration), totalDist:r.distance, totalDur:r.duration, geometry:r.geometry};
+}
+function greedyFrom(origin, pts){
+  const left=pts.slice(), out=[]; let cur=origin;
+  while(left.length){ let bi=0, bd=Infinity; left.forEach((q,j)=>{ const d=hav(cur,q); if(d<bd){bd=d;bi=j;} }); cur=left.splice(bi,1)[0]; out.push(cur); }
+  return out;
+}
+async function replan(opts){
+  if(!lastOrdered || !currentTrip) return false;
+  const trip=currentTrip, ordered=lastOrdered, rt=lastRoundtrip;
+  let items=ordered.slice(1).map((p,j)=>({p, st:trip.stops[j]||{a:p.original,k:p.pkg||"",done:false,t:null}, old:j}));
+  const removed=(trip.removed||[]).slice();
+  if(opts.remove){
+    const k=items.findIndex(it=>it.p===opts.remove);
+    if(k<0) return false;
+    const it=items.splice(k,1)[0];
+    removed.push({a:it.p.original, k:it.p.pkg||"", m:opts.reason||"", t:new Date().toISOString()});
+  }
+  if(opts.add) items.push({p:opts.add, st:{a:opts.add.original,k:opts.add.pkg||"",done:false,t:null}, old:-1});
+  const done=items.filter(it=>it.st.done), pend=items.filter(it=>!it.st.done);
+  // el punto de partida del reordenamiento: tu posición, o la última entrega hecha, o la salida
+  let origin=ordered[0];
+  if(userPos) origin=userPos;
+  else if(done.length) origin=done.slice().sort((a,b)=>new Date(b.st.t||0)-new Date(a.st.t||0))[0].p;
+  let newPend=pend;
+  if(pend.length>1){
+    try{
+      const data=await osrmTrip([origin,...pend.map(x=>x.p)], false);
+      const idxs=data.waypoints.map((w,idx)=>({idx,wi:w.waypoint_index})).sort((a,b)=>a.wi-b.wi).map(o=>o.idx).filter(i=>i>0);
+      newPend=idxs.map(i=>pend[i-1]);
+    }catch(e){
+      newPend=greedyFrom(origin, pend.map(x=>x.p)).map(q=>pend.find(x=>x.p===q));
+    }
+  }
+  const finalItems=[...done, ...newPend];
+  const F=[ordered[0], ...finalItems.map(x=>x.p)];
+  let result, engine;
+  try{
+    result=await osrmRoute(F, rt);
+    engine="Ruta recalculada con calles reales (OSRM · OpenStreetMap)";
+  }catch(e){
+    const legs=[]; for(let i=1;i<F.length;i++) legs.push(hav(F[i-1],F[i])*1.35);
+    if(rt && F.length>1) legs.push(hav(F[F.length-1],F[0])*1.35);
+    const tot=legs.reduce((a,b)=>a+b,0);
+    result={order:F.map((_,i)=>i), legs, totalDist:tot, totalDur:tot/1000/17*3600, geometry:null};
+    engine="Sin conexión al servidor de rutas: orden estimado por distancia directa (modo aproximado)";
+  }
+  // fotos: si cambia el número de una parada entregada, se mueve su foto
+  const newStops=finalItems.map(x=>x.st);
+  const moves=finalItems.map((x,ni)=>({o:x.old,n:ni})).filter(m=>m.o>=0 && m.o!==m.n && newStops[m.n].p);
+  const got=[];
+  for(const m of moves) got.push({n:m.n, d:await photoGet(trip.id+"_"+m.o)});
+  for(const m of moves) await photoDel(trip.id+"_"+m.o);
+  for(const g of got) if(g.d) await photoPut(trip.id+"_"+g.n, g.d);
+  trip.stops=newStops; trip.removed=removed;
+  renderResults(F, result, rt, engine, trip);
+  saveTrip();
+  // seguimiento en vivo: actualizar el número de parada de cada aviso, y cerrar los de paradas quitadas
+  try{
+    TRK.forEach((v,w)=>{
+      const ni=lastOrdered.indexOf(v.p);
+      if(ni>0) v.i=ni; else { rpc("update_track",{p_write:w,p_status:"done"}); TRK.delete(w); }
+    });
+    trkStopWatchIfIdle(); trkPushNow();
+  }catch(e){}
+  if(watchId!==null) refreshLive();
+  return true;
+}
+$("btnAdd").addEventListener("click",()=>{
+  const f=$("addForm"); f.style.display = f.style.display==="block" ? "none" : "block";
+  if(f.style.display==="block") $("addAddr").focus();
+});
+$("btnAddCancel").addEventListener("click",()=>{ $("addForm").style.display="none"; });
+$("btnAddGo").addEventListener("click", async()=>{
+  const msg=t=>{ $("addMsg").textContent=t; };
+  const addr=$("addAddr").value.trim();
+  if(addr.length<4){ msg("Escribe la dirección de la nueva parada."); return; }
+  $("btnAddGo").disabled=true; msg("Ubicando la dirección…");
+  let g=null; try{ g=await geocode(addr, $("city").value.trim()); }catch(e){}
+  if(!g){ msg("No se encontró esa dirección. Prueba con calle + altura + barrio."); $("btnAddGo").disabled=false; return; }
+  const d=$("addPhone").value.replace(/\D/g,"");
+  const np={...g, original:addr, phone:d.length>=6?normPhone(d):null, phoneRaw:d, pkg:$("addPkg").value.trim().slice(0,20), isStart:false};
+  msg("Reordenando las paradas que faltan…");
+  const ok=await replan({add:np});
+  $("btnAddGo").disabled=false;
+  if(ok){ $("addAddr").value=""; $("addPhone").value=""; $("addPkg").value=""; msg(""); $("addForm").style.display="none"; }
+  else msg("No se pudo agregar. Intenta de nuevo.");
+});
 
 /* ─────────── guardado automático: borrador y ruta en curso ─────────── */
 const DKEY="rdd_draft_v1", AKEY="rdd_active_v1";
