@@ -253,7 +253,7 @@
     <div class="logo">↯</div>
     <div style="flex:1">
       <h1>Ruta del Día</h1>
-      <p>Optimizador de entregas · orden inteligente de paradas · <b id="appVer">v33</b></p>
+      <p>Optimizador de entregas · orden inteligente de paradas · <b id="appVer">v35</b></p>
     </div>
     <button id="btnHist" title="Historial">🕘</button>
   </header>
@@ -290,7 +290,7 @@ Av. Rivadavia 6900, Flores
 Defensa 800, San Telmo | +5491133445566"></textarea>
     <div class="micRow">
       <button id="btnMic" title="Dictar direcciones por voz">🎤</button>
-      <div id="micStatus">Dicta la dirección completa; si tienes el teléfono, di <b>"teléfono"</b> y el número. Di <b>"siguiente"</b> para pasar a la próxima, o <b>"listo"</b> para terminar.</div>
+      <div id="micStatus">Dicta la dirección completa; si tienes el teléfono, di <b>"teléfono"</b> y el número; para el número de pedido, di <b>"pedido"</b> y el código. Di <b>"siguiente"</b> para pasar a la próxima, o <b>"listo"</b> para terminar.</div>
     </div>
     <div class="hint">Una dirección por línea. Por voz: dicta tranquilo, con las pausas que necesites — la línea <b>solo cambia cuando dices "siguiente"</b> (o "listo" al terminar). El teléfono va al lado separado por <b>|</b> (ej: Humboldt 450 | 2233-4455), o dictandolo con la palabra "teléfono".</div>
 
@@ -504,8 +504,11 @@ function cleanDictation(t){
   const nums = {"uno":"1","dos":"2","tres":"3","cuatro":"4","cinco":"5","seis":"6","siete":"7","ocho":"8","nueve":"9","diez":"10","cien":"100","mil":"1000"};
   s = s.replace(/\b(uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|cien|mil)\b/gi, m=>nums[m.toLowerCase()]||m);
   // atajos hablados frecuentes
-  s = s.replace(/\bavenida\b/gi,"Av.").replace(/\bnúmero\b/gi,"").replace(/\baltura\b/gi,"");
+  s = s.replace(/\bn[úu]mero de (pedido|paquete|encomienda|bulto)\b/gi,"$1").replace(/\bavenida\b/gi,"Av.").replace(/\bnúmero\b/gi,"").replace(/\baltura\b/gi,"");
   s = s.replace(/\s{2,}/g," ").trim();
+  // Mayúscula inicial en cada palabra, salvo conectores (de, del, la, y...)
+  const small = /^(de|del|la|las|los|el|y|e|en|al|a)$/i;
+  s = s.replace(/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+/g, (w,off)=> (off>0 && small.test(w)) ? w.toLowerCase() : w.charAt(0).toUpperCase()+w.slice(1).toLowerCase());
   return s.charAt(0).toUpperCase()+s.slice(1);
 }
 
@@ -531,14 +534,22 @@ function stopMic(){
   if(rec) try{ rec.onend=null; rec.stop(); }catch(e){}
   $("btnMic").classList.remove("listening");
   $("btnMic").textContent = "🎤";
-  $("micStatus").innerHTML = 'Dicta la dirección completa; si tienes el teléfono, di <b>"teléfono"</b> y el número. Di <b>"siguiente"</b> para pasar a la próxima, o <b>"listo"</b> para terminar.';
+  $("micStatus").innerHTML = 'Dicta la dirección completa; si tienes el teléfono, di <b>"teléfono"</b> y el número; para el número de pedido, di <b>"pedido"</b> y el código. Di <b>"siguiente"</b> para pasar a la próxima, o <b>"listo"</b> para terminar.';
 }
 
 /* — armado de dirección por fragmentos: cierre 100% manual, solo por comando — */
-let buf = "", phoneBuf = "", phoneMode = false;
+let buf = "", phoneBuf = "", phoneMode = false, pkgBuf = "", pkgMode = false;
 
 const TELKEY = /(?:tel[eé]fono|celular|cel|whatsapp|wasap)/i;
+const PKGKEY = /(?:pedido|paquete|encomienda|bulto)/i;
 const NEXTKEY = /siguiente/i;
+function pkgClean(t){ return t.replace(/gui[óo]n/gi,"-").replace(/[^A-Za-z0-9\-]/g,"").toUpperCase(); }
+function feedPlain(t){
+  if(!t) return;
+  if(phoneMode){ const d=t.replace(/\D/g,""); if(d) phoneBuf+=d; }
+  else if(pkgMode){ pkgBuf=(pkgBuf+pkgClean(t)).slice(0,20); }
+  else addrMerge(t);
+}
 
 function commitBuf(){
   let line = buf.replace(/\s{2,}/g," ").trim();
@@ -555,14 +566,14 @@ function commitBuf(){
     line = line.replace(/\b(\d{1,2})\s+(\d{2,3})\b/g, (mm,a,b)=> (a+b).length<=4 ? a+b : mm);
     if(line===antes) break;
   }
-  if(line && phoneBuf) line += " | " + phoneBuf;
-  buf = ""; phoneBuf = ""; phoneMode = false;
+  if(line && (phoneBuf||pkgBuf)) line += " | " + phoneBuf + (pkgBuf ? " | " + pkgBuf : "");
+  buf = ""; phoneBuf = ""; phoneMode = false; pkgBuf = ""; pkgMode = false;
   if(line.length > 3 && appendAddress(line))
     $("micStatus").innerHTML = `✓ Agregada: <b>${line.replace(/</g,"&lt;")}</b> — di "siguiente" para la próxima o "listo" para terminar.`;
 }
 
 function showBuf(){
-  const t = buf + (phoneBuf ? " 📲 " + phoneBuf : (phoneMode ? " 📲 …" : ""));
+  const t = buf + (phoneBuf ? " 📲 " + phoneBuf : (phoneMode ? " 📲 …" : "")) + (pkgBuf ? " 📦 " + pkgBuf : (pkgMode ? " 📦 …" : ""));
   if(t.trim()) $("micStatus").innerHTML = `🎙 Armando: <b>${t.replace(/</g,"&lt;")}</b>… (di "siguiente" cuando termines)`;
 }
 
@@ -577,32 +588,33 @@ function feedFragment(clean){
   if(nx){
     const before=(nx[1]||"").trim();
     const after=(nx[2]||"").trim();
-    if(before){
-      if(phoneMode){ const d=before.replace(/\D/g,""); if(d) phoneBuf+=d; }
-      else addrMerge(before);
-    }
+    if(before) feedKeywords(before);
     commitBuf();
     if(after) feedFragment(after);
     else $("micStatus").innerHTML = 'Dicta la siguiente dirección…';
     return;
   }
 
-  // la palabra clave de teléfono puede venir en cualquier parte del fragmento
-  const m = clean.match(new RegExp("^(.*?)(?:^|[\\s,])"+TELKEY.source+"\\b[:.,]?\\s*(.*)$","i"));
+  feedKeywords(clean);
+}
+
+function feedKeywords(clean){
+  // palabra clave de teléfono o de pedido/paquete (puede venir en cualquier parte del fragmento)
+  const m = clean.match(new RegExp("^(.*?)(?:^|[\\s,])("+TELKEY.source+"|"+PKGKEY.source+")\\b[:.,]?\\s*(.*)$","i"));
   if(m){
     const before=(m[1]||"").trim();
-    if(before) addrMerge(before);
-    if(buf || phoneBuf){
-      phoneMode = true;
-      const digits = (m[2]||"").replace(/\D/g,"");
-      if(digits) phoneBuf += digits;
-      showBuf(); return;
+    feedPlain(before);
+    if(buf || phoneBuf || pkgBuf){
+      if(PKGKEY.test(m[2])){ pkgMode = true; phoneMode = false; }
+      else { phoneMode = true; pkgMode = false; }
+      const rest=(m[3]||"").trim();
+      if(rest) feedKeywords(rest); else showBuf();
+      return;
     }
   }
-  // en modo teléfono: los fragmentos se suman al número, sin cerrar nunca sola la línea
-  if(phoneMode){
-    const digits = clean.replace(/\D/g,"");
-    if(digits) phoneBuf += digits;
+  // en modo teléfono o pedido: los fragmentos se suman al campo, sin cerrar nunca sola la línea
+  if(phoneMode || pkgMode){
+    feedPlain(clean);
     showBuf(); return;
   }
   addrMerge(clean);
@@ -632,7 +644,7 @@ function startSession(){
     const low = clean.toLowerCase();
     if(/^(listo|terminar|terminé|basta|parar)\.?$/.test(low)){ stopMic(); return; }
     if(/^(borrar|borra)( la)?( última)?\.?$/.test(low)){
-      if(buf || phoneBuf){ buf=""; phoneBuf=""; phoneMode=false; }
+      if(buf || phoneBuf || pkgBuf){ buf=""; phoneBuf=""; phoneMode=false; pkgBuf=""; pkgMode=false; }
       else { const ta=$("addrs"); const ls=ta.value.split("\n"); ls.pop(); ta.value=ls.join("\n"); lastHeard=""; }
       $("micStatus").innerHTML = '<b>Borrado.</b> Sigue dictando…';
       return;
@@ -828,7 +840,7 @@ $("btnGo").addEventListener("click", async ()=>{
     $("ptext").textContent = `Ubicando dirección ${i+1} de ${all.length}…`;
     try{
       const p = await geocode(parsed[i][0], city);
-      if(p) points.push({...p, original:parsed[i][0], phone:parsed[i][1], phoneRaw:parsed[i][2]||"", isStart:i===0});
+      if(p) points.push({...p, original:parsed[i][0], phone:parsed[i][1], phoneRaw:parsed[i][2]||"", pkg:parsed[i][3]||"", isStart:i===0});
       else failed.push(all[i]);
     }catch(e){ failed.push(all[i]); }
     if(i<all.length-1) await sleep(1100);
@@ -1029,8 +1041,9 @@ const areaDefaults = {ar:"11", br:"11", mx:"55", cl:"9", uy:"9", pe:"9", py:"9",
 function splitPhone(line){
   const parts = line.split("|");
   if(parts.length>1){
-    const raw = parts.slice(1).join("").replace(/[^\d+]/g,"").replace(/^\+/,"");
-    return [parts[0].trim(), raw.length>=6 ? normPhone(raw) : null, raw];
+    const raw = (parts[1]||"").replace(/[^\d+]/g,"").replace(/^\+/,"");
+    const pk = (parts[2]||"").trim().slice(0,20);
+    return [parts[0].trim(), raw.length>=6 ? normPhone(raw) : null, raw, pk];
   }
   return [line.trim(), null, ""];
 }
