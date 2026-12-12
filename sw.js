@@ -1,4 +1,4 @@
-const CACHE = "ruta-del-dia-v37";
+const CACHE = "ruta-del-dia-v38";
 const SHELL = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", e => {

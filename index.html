@@ -200,6 +200,13 @@
     border-radius:99px;padding:7px 12px;font-size:13px;font-weight:700;cursor:pointer;
   }
   .chips button:last-child{border-color:var(--line);color:var(--ink-soft)}
+  .codeBox{margin-bottom:10px;padding:9px;background:#fff8e6;border:1.5px solid #f0c36b;border-radius:10px}
+  .codeBox input{font-size:20px;letter-spacing:6px;text-align:center;padding:8px;margin-bottom:6px}
+  .codeMsg{font-size:12.5px;font-weight:600;margin-bottom:6px;color:#7a4b00}
+  .codeMsg.ok{color:var(--ok)} .codeMsg.bad{color:#c0392b}
+  .noCode,.why{border:1.5px solid var(--line);background:#fff;border-radius:16px;padding:6px 11px;font-size:12.5px;font-weight:600;color:var(--ink-soft);cursor:pointer;font-family:inherit}
+  .why.sel{border-color:var(--ok);color:var(--ok);background:#e9f8f1}
+  .whyBox{display:none;flex-wrap:wrap;gap:6px;margin-top:8px}
   .recvInfo{font-size:12.5px;color:var(--ok);font-weight:600;margin-top:2px}
 
   .links{display:flex;flex-direction:column;gap:8px;margin-top:4px}
@@ -253,7 +260,7 @@
     <div class="logo">↯</div>
     <div style="flex:1">
       <h1>Ruta del Día</h1>
-      <p>Optimizador de entregas · orden inteligente de paradas · <b id="appVer">v37</b></p>
+      <p>Optimizador de entregas · orden inteligente de paradas · <b id="appVer">v38</b></p>
     </div>
     <button id="btnHist" title="Historial">🕘</button>
   </header>
@@ -368,6 +375,8 @@ Defensa 800, San Telmo | +5491133445566"></textarea>
     <div class="hint">Las palabras entre llaves se reemplazan solas en cada parada:
     <b>{direccion}</b>, <b>{desde}</b> y <b>{hasta}</b> (horarios), <b>{tienda}</b> (tu nombre).</div>
     <label style="display:flex;gap:10px;align-items:center;margin-top:14px;font-weight:600"><input type="checkbox" id="trackOn" checked style="width:auto;margin:0"> 📍 Incluir seguimiento en vivo en el aviso</label>
+    <label style="display:flex;gap:10px;align-items:center;margin-top:10px;font-weight:600"><input type="checkbox" id="codeOn" style="width:auto;margin:0"> 🔐 Pedir código de entrega al cliente</label>
+    <div class="hint" style="margin-top:4px">Se envía un código de 4 dígitos en el aviso de WhatsApp. Al marcar “Entregado”, el cliente te lo dice y la app lo verifica.</div>
     <div class="hint">Al tocar "Avisar", el cliente recibe un enlace donde ve tu moto en el mapa, <b>solo hasta que marques la entrega</b>. Funciona con la app abierta y la pantalla encendida.</div>
     <button class="btn btn-ghost" id="btnTplReset" style="margin-top:8px;padding:9px;font-size:13px">↺ Restaurar mensaje por defecto</button>
 
@@ -1074,6 +1083,8 @@ function fmtDur(s){
   return min>=60 ? Math.floor(min/60)+" h "+String(min%60).padStart(2,"0")+" min" : min+" min";
 }
 
+const codeEnabled=()=>$("codeOn") && $("codeOn").checked;
+function ensureCode(p){ if(!p.code) p.code=String(Math.floor(1000+Math.random()*9000)); return p.code; }
 let lastEngine="", lastRoundtrip=true;
 function renderResults(points, result, roundtrip, engine, restore){
   const svcMin = Math.max(0, +$("svcMin").value||0);
@@ -1144,6 +1155,17 @@ function renderResults(points, result, roundtrip, engine, restore){
           <img class="photoPrev" style="display:none" alt="">
           <button type="button" class="photoRm" style="display:none">✕ Quitar</button>
         </div>
+        <div class="codeBox" style="display:none">
+          <input type="text" class="codeIn" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off">
+          <div class="codeMsg"></div>
+          <button type="button" class="noCode">Entregar sin código</button>
+          <div class="whyBox">
+            <button type="button" class="why" data-m="Cliente sin teléfono">Sin teléfono</button>
+            <button type="button" class="why" data-m="No responde">No responde</button>
+            <button type="button" class="why" data-m="Recibió portería o vecino">Portería/vecino</button>
+            <button type="button" class="why" data-m="Otro motivo">Otro</button>
+          </div>
+        </div>
         <div class="chips">
           <button data-w="Titular">Titular</button>
           <button data-w="Familiar">Familiar</button>
@@ -1164,7 +1186,7 @@ function renderResults(points, result, roundtrip, engine, restore){
       pRm.addEventListener("click", ev=>{ ev.stopPropagation(); setPrev(null); });
       rf.querySelector(".photoRow").addEventListener("click", ev=>ev.stopPropagation());
 
-      const finishDone = (who, name, dni)=>{
+      const finishDone = (who, name, dni, codeRes)=>{
         rf.style.display="none";
         div.classList.add("done"); div.classList.remove("near");
         div.querySelector(".okbtn").textContent="↩ Deshacer";
@@ -1174,12 +1196,13 @@ function renderResults(points, result, roundtrip, engine, restore){
         if(dni) label += (label?" ":"") + "(DNI "+dni+")";
         const info=document.createElement("div");
         info.className="recvInfo";
-        info.textContent=`✓ ${hora}${label? " · Recibió "+label : ""}${pendingPhoto?" · 📷":""}`;
+        info.textContent=`✓ ${hora}${label? " · Recibió "+label : ""}${pendingPhoto?" · 📷":""}${codeRes?(codeRes==="ok"?" · 🔐 código ✓":" · sin código ("+codeRes.replace(/^sin:/,"")+")"):""}`;
         div.querySelector(".info").appendChild(info);
         if(currentTrip && currentTrip.stops[i-1]){
           currentTrip.stops[i-1].done=true;
           currentTrip.stops[i-1].t=new Date().toISOString();
           currentTrip.stops[i-1].r={w:who||"", n:name||"", d:dni||""};
+          if(codeRes) currentTrip.stops[i-1].cv=codeRes;
           if(pendingPhoto){ currentTrip.stops[i-1].p=1; photoPut(currentTrip.id+"_"+(i-1), pendingPhoto); }
           saveTrip();
         }
@@ -1194,16 +1217,39 @@ function renderResults(points, result, roundtrip, engine, restore){
         if(currentTrip && currentTrip.stops[i-1]){
           currentTrip.stops[i-1].done=false;
           currentTrip.stops[i-1].t=null;
-          currentTrip.stops[i-1].r=null;
+          currentTrip.stops[i-1].r=null; delete currentTrip.stops[i-1].cv;
           if(currentTrip.stops[i-1].p){ photoDel(currentTrip.id+"_"+(i-1)); currentTrip.stops[i-1].p=0; }
           saveTrip();
         }
         resyncETAs(); updateCounter(); refreshLive();
       };
 
+      let noCodeWhy="", codeOk=false;
+      const cBox=rf.querySelector(".codeBox"), cIn=rf.querySelector(".codeIn"), cMsg=rf.querySelector(".codeMsg");
+      const setMsg=(t,c)=>{ cMsg.textContent=t; cMsg.className="codeMsg "+(c||""); };
+      const prepCode = ()=>{
+        noCodeWhy=""; codeOk=false; cIn.value=""; rf.querySelectorAll(".why").forEach(x=>x.classList.remove("sel"));
+        rf.querySelector(".whyBox").style.display="none";
+        if(i>0 && codeEnabled()){
+          cBox.style.display="block"; ensureCode(p);
+          setMsg(p.codeSent ? "Pídele al cliente el código que le llegó por WhatsApp." : "⚠ Aún no enviaste el código (toca 📲 Avisar). Si el cliente no lo tiene, usa «Entregar sin código».");
+        } else cBox.style.display="none";
+      };
+      cIn.addEventListener("click", ev=>ev.stopPropagation());
+      cIn.addEventListener("input", ()=>{
+        cIn.value=cIn.value.replace(/\D/g,"").slice(0,4);
+        codeOk=false;
+        if(cIn.value.length===4){
+          if(cIn.value===p.code){ codeOk=true; setMsg("✓ Código correcto. Elige quién recibe para terminar.","ok"); }
+          else setMsg("✗ Código incorrecto. Revísalo con el cliente.","bad");
+        }
+      });
       const toggleFlow = ()=>{
         if(div.classList.contains("done")) undoDone();
-        else rf.style.display = rf.style.display==="none" ? "block" : "none";
+        else{
+          rf.style.display = rf.style.display==="none" ? "block" : "none";
+          if(rf.style.display==="block") prepCode();
+        }
       };
 
       div.addEventListener("click", toggleFlow);
@@ -1211,7 +1257,17 @@ function renderResults(points, result, roundtrip, engine, restore){
       rf.addEventListener("click", ev=>{
         ev.stopPropagation();
         const b=ev.target.closest("button"); if(!b) return;
-        finishDone(b.dataset.w, rf.querySelector(".recvName").value.trim(), rf.querySelector(".recvDni").value.trim());
+        if(b.classList.contains("noCode")){ rf.querySelector(".whyBox").style.display="flex"; return; }
+        if(b.classList.contains("why")){
+          rf.querySelectorAll(".why").forEach(x=>x.classList.remove("sel")); b.classList.add("sel");
+          noCodeWhy=b.dataset.m; codeOk=false; cIn.value=""; setMsg("Se registrará: sin código ("+noCodeWhy+"). Elige quién recibe para terminar.","ok"); return;
+        }
+        let cr=null;
+        if(cBox.style.display!=="none"){
+          if(codeOk) cr="ok"; else if(noCodeWhy) cr="sin:"+noCodeWhy;
+          else{ setMsg("Falta el código: pídeselo al cliente o usa «Entregar sin código».","bad"); return; }
+        }
+        finishDone(b.dataset.w, rf.querySelector(".recvName").value.trim(), rf.querySelector(".recvDni").value.trim(), cr);
       });
       rf.querySelector(".recvName").addEventListener("click", ev=>ev.stopPropagation());
       rf.querySelector(".recvDni").addEventListener("click", ev=>ev.stopPropagation());
@@ -1220,6 +1276,7 @@ function renderResults(points, result, roundtrip, engine, restore){
         ev.preventDefault(); ev.stopPropagation();
         let msg = fillTpl(currentTpl(), p.original, p.etaFrom, p.etaTo);
         if(p.pkg) msg += "\n📦 Pedido N° "+p.pkg;
+        if(codeEnabled()){ ensureCode(p); p.codeSent=true; saveActive(); msg += "\n\n🔐 Tu código de entrega es: "+p.code+". Díselo al repartidor al recibir tu pedido."; }
         if(trackEnabled()){
           const tk = await trkStart(p,i);
           if(tk) msg += "\n\n📍 Sigue tu pedido en vivo: "+SEGUIR_URL+"?t="+tk;
@@ -1238,7 +1295,7 @@ function renderResults(points, result, roundtrip, engine, restore){
       const info=document.createElement("div"); info.className="recvInfo";
       const r=st.r||{}; let label=[r.w, r.n].filter(Boolean).join(": ");
       if(r.d) label += (label?" ":"")+"(DNI "+r.d+")";
-      info.textContent=`✓ ${st.t?locTime(new Date(st.t)):""}${label?" · Recibió "+label:""}${st.p?" · 📷":""}`;
+      info.textContent=`✓ ${st.t?locTime(new Date(st.t)):""}${label?" · Recibió "+label:""}${st.p?" · 📷":""}${st.cv?(st.cv==="ok"?" · 🔐 código ✓":" · sin código ("+st.cv.replace(/^sin:/,"")+")"):""}`;
       div.querySelector(".info").appendChild(info);
     }
     list.appendChild(div);
@@ -1461,8 +1518,9 @@ function renderHist(){
       t.stops.map((s,j)=>{
         const hora=s.t? locTime(new Date(s.t)) : "";
         const recv=s.r && (s.r.w||s.r.n||s.r.d) ? " · Recibió "+[s.r.w,s.r.n].filter(Boolean).join(": ")+(s.r.d?" (DNI "+s.r.d+")":"") : "";
+        const cvt = s.cv ? (s.cv==="ok" ? " · 🔐 código ✓" : " · sin código ("+s.cv.replace(/^sin:/,"")+")") : "";
         const ph = s.p ? ` · <span class="photoLink" data-k="${t.id}_${j}">📷 foto</span>` : "";
-        return `<div class="hstop ${s.done?"hdone":""}">${s.done?"✓":"○"} ${s.k?"📦"+String(s.k).replace(/</g,"&lt;")+" · ":""}${s.a.replace(/</g,"&lt;")}${hora?" · "+hora:""}${recv.replace(/</g,"&lt;")}${ph}</div>`;
+        return `<div class="hstop ${s.done?"hdone":""}">${s.done?"✓":"○"} ${s.k?"📦"+String(s.k).replace(/</g,"&lt;")+" · ":""}${s.a.replace(/</g,"&lt;")}${hora?" · "+hora:""}${recv.replace(/</g,"&lt;")}${cvt.replace(/</g,"&lt;")}${ph}</div>`;
       }).join("");
     det.addEventListener("click", ev=>{ const l=ev.target.closest(".photoLink"); if(l) showPhoto(l.dataset.k); });
     L.appendChild(det);
@@ -1577,6 +1635,8 @@ const TRK=new Map();            // código secreto -> {p, i}
 let trkWatch=null, trkLast=0, trkPos=null;
 const trackEnabled=()=>SUPA_KEY.length>30 && !SUPA_KEY.startsWith("PEGAR") && $("trackOn") && $("trackOn").checked;
 try{ if(localStorage.getItem("rdd_track")==="0") $("trackOn").checked=false; }catch(e){}
+try{ if(localStorage.getItem("rdd_code")==="1") $("codeOn").checked=true; }catch(e){}
+$("codeOn").addEventListener("change",()=>{ try{ localStorage.setItem("rdd_code",$("codeOn").checked?"1":"0"); }catch(e){} });
 $("trackOn").addEventListener("change",()=>{ try{ localStorage.setItem("rdd_track",$("trackOn").checked?"1":"0"); }catch(e){} });
 function rnd(){ const a=new Uint8Array(16); crypto.getRandomValues(a); return [...a].map(b=>b.toString(16).padStart(2,"0")).join(""); }
 async function rpc(fn,body){
