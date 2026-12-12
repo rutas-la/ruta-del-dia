@@ -253,7 +253,7 @@
     <div class="logo">↯</div>
     <div style="flex:1">
       <h1>Ruta del Día</h1>
-      <p>Optimizador de entregas · orden inteligente de paradas · <b id="appVer">v32</b></p>
+      <p>Optimizador de entregas · orden inteligente de paradas · <b id="appVer">v33</b></p>
     </div>
     <button id="btnHist" title="Historial">🕘</button>
   </header>
@@ -290,9 +290,9 @@ Av. Rivadavia 6900, Flores
 Defensa 800, San Telmo | +5491133445566"></textarea>
     <div class="micRow">
       <button id="btnMic" title="Dictar direcciones por voz">🎤</button>
-      <div id="micStatus">Dictá la dirección completa; si tenés el teléfono, decí <b>"teléfono"</b> y el número. Decí <b>"siguiente"</b> para pasar a la próxima, o <b>"listo"</b> para terminar.</div>
+      <div id="micStatus">Dicta la dirección completa; si tienes el teléfono, di <b>"teléfono"</b> y el número. Di <b>"siguiente"</b> para pasar a la próxima, o <b>"listo"</b> para terminar.</div>
     </div>
-    <div class="hint">Una dirección por línea. Por voz: dictá tranquilo, con las pausas que necesites — la línea <b>solo cambia cuando decís "siguiente"</b> (o "listo" al terminar). El teléfono va al lado separado por <b>|</b> (ej: Humboldt 450 | 2233-4455), o dictándolo con la palabra "teléfono".</div>
+    <div class="hint">Una dirección por línea. Por voz: dicta tranquilo, con las pausas que necesites — la línea <b>solo cambia cuando dices "siguiente"</b> (o "listo" al terminar). El teléfono va al lado separado por <b>|</b> (ej: Humboldt 450 | 2233-4455), o dictandolo con la palabra "teléfono".</div>
 
     <div class="row">
       <div>
@@ -344,7 +344,7 @@ Defensa 800, San Telmo | +5491133445566"></textarea>
         </select>
       </div>
     </div>
-    <div class="hint">En moto: en Google Maps tocá el ícono 🏍️ la primera vez (lo recuerda), o elegí Waze y configurá "moto" en sus ajustes una sola vez.</div>
+    <div class="hint">En moto: en Google Maps toca el ícono 🏍️ la primera vez (lo recuerda), o elige Waze y configura "moto" en sus ajustes una sola vez.</div>
 
     <h2 style="margin-top:20px">4 · Tu marca y el mensaje al cliente</h2>
     <div class="row">
@@ -353,7 +353,7 @@ Defensa 800, San Telmo | +5491133445566"></textarea>
         <input type="text" id="bizName" placeholder="Ej: Florería Marita">
       </div>
       <div style="max-width:170px">
-        <label>¿Qué entregás?</label>
+        <label>¿Qué entregas?</label>
         <select id="bizWord">
           <option value="pedido" selected>Tu pedido</option>
           <option value="entrega">Tu entrega</option>
@@ -388,7 +388,7 @@ Defensa 800, San Telmo | +5491133445566"></textarea>
 
   <!-- ══════════ VERIFICACIÓN ══════════ -->
   <div class="card" id="verifyCard" style="display:none">
-    <h2>Verificá las direcciones antes de calcular</h2>
+    <h2>Verifica las direcciones antes de calcular</h2>
     <div class="row" style="margin:0 0 6px">
       <div style="max-width:200px">
         <label>Código de área local</label>
@@ -398,7 +398,7 @@ Defensa 800, San Telmo | +5491133445566"></textarea>
     <div class="hint" style="margin:0 0 8px">Si un teléfono viene corto (sin código de área), se le antepone este automáticamente.</div>
     <div id="verList"></div>
     <button class="btn btn-main" id="btnConfirm">✓ Todo bien, calcular ruta</button>
-    <div class="hint">Debajo de cada dirección aparece el lugar exacto que se encontró — tocá ✏️ para corregirla o ✗ para sacarla. En el campo 📲 poné el teléfono del destinatario tal como viene en la etiqueta (con 0, 15 o guiones da igual): se convierte solo al formato de WhatsApp.</div>
+    <div class="hint">Debajo de cada dirección aparece el lugar exacto que se encontró — toca ✏️ para corregirla o ✗ para sacarla. En el campo 📲 pon el teléfono del destinatario tal como viene en la etiqueta (con 0, 15 o guiones da igual): se convierte solo al formato de WhatsApp.</div>
   </div>
 
   <!-- ══════════ RESULTADOS ══════════ -->
@@ -419,7 +419,7 @@ Defensa 800, San Telmo | +5491133445566"></textarea>
     <div id="map"></div>
 
     <div class="card">
-      <h2>Orden de entregas <span style="font-weight:400;text-transform:none;letter-spacing:0">· tocá una parada para marcarla como entregada</span></h2>
+      <h2>Orden de entregas <span style="font-weight:400;text-transform:none;letter-spacing:0">· toca una parada para marcarla como entregada</span></h2>
       <div id="stopList"></div>
     </div>
 
@@ -482,7 +482,7 @@ $("btnGeo").addEventListener("click", ()=>{
   },
   ()=>{
     $("btnGeo").textContent = "📍 Usar mi ubicación actual";
-    alert("No se pudo obtener la ubicación. Escribí la dirección de partida a mano.");
+    alert("No se pudo obtener la ubicación. Escribe la dirección de partida a mano.");
   },
   {enableHighAccuracy:true, timeout:10000});
 });
@@ -531,7 +531,7 @@ function stopMic(){
   if(rec) try{ rec.onend=null; rec.stop(); }catch(e){}
   $("btnMic").classList.remove("listening");
   $("btnMic").textContent = "🎤";
-  $("micStatus").innerHTML = 'Dictá la dirección completa; si tenés el teléfono, decí <b>"teléfono"</b> y el número. Decí <b>"siguiente"</b> para pasar a la próxima, o <b>"listo"</b> para terminar.';
+  $("micStatus").innerHTML = 'Dicta la dirección completa; si tienes el teléfono, di <b>"teléfono"</b> y el número. Di <b>"siguiente"</b> para pasar a la próxima, o <b>"listo"</b> para terminar.';
 }
 
 /* — armado de dirección por fragmentos: cierre 100% manual, solo por comando — */
@@ -558,12 +558,12 @@ function commitBuf(){
   if(line && phoneBuf) line += " | " + phoneBuf;
   buf = ""; phoneBuf = ""; phoneMode = false;
   if(line.length > 3 && appendAddress(line))
-    $("micStatus").innerHTML = `✓ Agregada: <b>${line.replace(/</g,"&lt;")}</b> — decí "siguiente" para la próxima o "listo" para terminar.`;
+    $("micStatus").innerHTML = `✓ Agregada: <b>${line.replace(/</g,"&lt;")}</b> — di "siguiente" para la próxima o "listo" para terminar.`;
 }
 
 function showBuf(){
   const t = buf + (phoneBuf ? " 📲 " + phoneBuf : (phoneMode ? " 📲 …" : ""));
-  if(t.trim()) $("micStatus").innerHTML = `🎙 Armando: <b>${t.replace(/</g,"&lt;")}</b>… (decí "siguiente" cuando termines)`;
+  if(t.trim()) $("micStatus").innerHTML = `🎙 Armando: <b>${t.replace(/</g,"&lt;")}</b>… (di "siguiente" cuando termines)`;
 }
 
 // fusión de fragmentos: solo concatena, nunca cierra sola
@@ -583,7 +583,7 @@ function feedFragment(clean){
     }
     commitBuf();
     if(after) feedFragment(after);
-    else $("micStatus").innerHTML = 'Dictá la siguiente dirección…';
+    else $("micStatus").innerHTML = 'Dicta la siguiente dirección…';
     return;
   }
 
@@ -631,10 +631,10 @@ function startSession(){
     const clean = cleanDictation(t);
     const low = clean.toLowerCase();
     if(/^(listo|terminar|terminé|basta|parar)\.?$/.test(low)){ stopMic(); return; }
-    if(/^(borrar|borrá)( la)?( última)?\.?$/.test(low)){
+    if(/^(borrar|borra)( la)?( última)?\.?$/.test(low)){
       if(buf || phoneBuf){ buf=""; phoneBuf=""; phoneMode=false; }
       else { const ta=$("addrs"); const ls=ta.value.split("\n"); ls.pop(); ta.value=ls.join("\n"); lastHeard=""; }
-      $("micStatus").innerHTML = '<b>Borrado.</b> Seguí dictando…';
+      $("micStatus").innerHTML = '<b>Borrado.</b> Sigue dictando…';
       return;
     }
     if(/^(siguiente|nueva|próxima|proxima)\.?$/.test(low)){ commitBuf(); return; }
@@ -644,7 +644,7 @@ function startSession(){
   rec.onerror = ev=>{
     if(ev.error === "not-allowed" || ev.error === "service-not-allowed"){
       stopMic();
-      alert("El navegador bloqueó el micrófono acá.\n\nAlternativa que siempre funciona: tocá el cuadro de direcciones y usá el micrófono del teclado del celular (Gboard/iOS) para dictar.");
+      alert("El navegador bloqueó el micrófono aquí.\n\nAlternativa que siempre funciona: toca el cuadro de direcciones y usa el micrófono del teclado del celular (Gboard/iOS) para dictar.");
     }
   };
 
@@ -655,7 +655,7 @@ function startSession(){
 
 $("btnMic").addEventListener("click", ()=>{
   if(!SR){
-    alert("Este navegador no soporta dictado por voz.\n\nAlternativa: tocá el cuadro de direcciones y usá el micrófono del teclado del celular (Gboard) — funciona igual de bien.");
+    alert("Este navegador no soporta dictado por voz.\n\nAlternativa: toca el cuadro de direcciones y usa el micrófono del teclado del celular (Gboard) — funciona igual de bien.");
     return;
   }
   if(listening){ stopMic(); return; }
@@ -663,7 +663,7 @@ $("btnMic").addEventListener("click", ()=>{
   lastHeard = ""; lastHeardAt = 0;
   $("btnMic").classList.add("listening");
   $("btnMic").textContent = "⏹";
-  $("micStatus").innerHTML = '<b>Escuchando…</b> dictá la dirección completa (calle, altura y barrio).';
+  $("micStatus").innerHTML = '<b>Escuchando…</b> dicta la dirección completa (calle, altura y barrio).';
   startSession();
 });
 
@@ -782,7 +782,7 @@ function showPaywall(n){
       <h3>Pasaste el límite gratis</h3>
       <p id="pwMsg"></p>
       <div class="price">USD 3 <span style="font-size:14px;font-weight:600">/ mes</span></div>
-      <p>Paradas ilimitadas · historial · fotos de entrega.<br>Probá gratis antes de pagar. Cancelás cuando quieras.</p>
+      <p>Paradas ilimitadas · historial · fotos de entrega.<br>Prueba gratis antes de pagar. Cancelas cuando quieras.</p>
       <button class="go" id="pwGo">Suscribirme</button>
       <button class="no" id="pwNo">Ahora no</button></div>`;
     document.body.appendChild(v);
@@ -794,7 +794,7 @@ function showPaywall(n){
           const res=await req.show();
           const tok=res.details && res.details.purchaseToken;
           await res.complete("success");
-          if(tok){ _isPro=true; v.style.display="none"; alert("¡Listo! Ya tenés el plan completo."); return; }
+          if(tok){ _isPro=true; v.style.display="none"; alert("¡Listo! Ya tienes el plan completo."); return; }
         }else{
           alert("La suscripción se compra desde la app instalada de Google Play.");
         }
@@ -810,8 +810,8 @@ $("btnGo").addEventListener("click", async ()=>{
   const startRaw = $("startAddr").value.trim();
   const lines = $("addrs").value.split("\n").map(s=>s.trim()).filter(Boolean);
   if(!startRaw){ alert("Falta el punto de partida."); return; }
-  if(lines.length < 1){ alert("Cargá al menos una dirección de entrega."); return; }
-  if(lines.length > 95){ alert("Máximo 95 paradas por ruta. Dividí el día en dos rutas."); return; }
+  if(lines.length < 1){ alert("Carga al menos una dirección de entrega."); return; }
+  if(lines.length > 95){ alert("Máximo 95 paradas por ruta. Divide el día en dos rutas."); return; }
   if(!(await canUseStops(lines.length))){ showPaywall(lines.length); return; }
 
   const btn=$("btnGo"); btn.disabled=true;
@@ -835,7 +835,7 @@ $("btnGo").addEventListener("click", async ()=>{
   }
 
   if(!points.length || !points[0].isStart){
-    alert("No se pudo ubicar el punto de partida. Revisá la dirección.");
+    alert("No se pudo ubicar el punto de partida. Revisa la dirección.");
     btn.disabled=false; $("progress").style.display="none"; return;
   }
 
@@ -931,8 +931,8 @@ $("verList").addEventListener("click", async e=>{
     try{
       const np = await lookupSingle(val);
       if(np){ gPoints[idx] = {...np, isStart:gPoints[idx].isStart, phoneRaw:gPoints[idx].phoneRaw, pkg:gPoints[idx].pkg||"", phone:np.phone||gPoints[idx].phone}; editIdx=-1; }
-      else alert("Tampoco se encontró así. Probá con calle + altura + barrio.");
-    }catch(err){ alert("Error buscando la dirección. Probá de nuevo."); }
+      else alert("Tampoco se encontró así. Prueba con calle + altura + barrio.");
+    }catch(err){ alert("Error buscando la dirección. Prueba de nuevo."); }
     renderVerify(); return;
   }
 
@@ -944,14 +944,14 @@ $("verList").addEventListener("click", async e=>{
     try{
       const np = await lookupSingle(val);
       if(np){ gPoints.push({...np, isStart:false}); gFailed.splice(fi,1); }
-      else alert("Tampoco se encontró así. Probá con calle + altura + barrio.");
-    }catch(err){ alert("Error buscando la dirección. Probá de nuevo."); }
+      else alert("Tampoco se encontró así. Prueba con calle + altura + barrio.");
+    }catch(err){ alert("Error buscando la dirección. Prueba de nuevo."); }
     renderVerify(); return;
   }
 });
 
 $("btnConfirm").addEventListener("click", ()=>{
-  if(gPoints.length<2){ alert("Necesitás al menos una entrega ubicada además de la salida."); return; }
+  if(gPoints.length<2){ alert("Necesitas al menos una entrega ubicada además de la salida."); return; }
   if(gFailed.length && !confirm(`Hay ${gFailed.length} dirección(es) sin ubicar que quedarán FUERA de la ruta. ¿Continuar igual?`)) return;
   // lectura directa de los campos de teléfono (independiente de eventos del teclado)
   document.querySelectorAll("#verList input[data-ph]").forEach(inp=>{
@@ -1094,7 +1094,7 @@ function renderResults(points, result, roundtrip, engine){
     div.className="stop";
     const badge = i===0 ? `<div class="badge start">S</div>` : `<div class="badge">${i}</div>`;
     let meta;
-    if(i===0){ meta = roundtrip ? "Salida · volvés acá al final" : "Salida"; }
+    if(i===0){ meta = roundtrip ? "Salida · vuelves aquí al final" : "Salida"; }
     else{
       const legD = result.legs[i-1]||0;
       const legT = (result.legDurs ? result.legDurs[i-1] : (legD/1000)/17*3600) * vehFactor;
@@ -1207,7 +1207,7 @@ function renderResults(points, result, roundtrip, engine){
         if(p.pkg) msg += "\n📦 Pedido N° "+p.pkg;
         if(trackEnabled()){
           const tk = await trkStart(p,i);
-          if(tk) msg += "\n\n📍 Seguí tu pedido en vivo: "+SEGUIR_URL+"?t="+tk;
+          if(tk) msg += "\n\n📍 Sigue tu pedido en vivo: "+SEGUIR_URL+"?t="+tk;
         }
         const url = p.phone
           ? `https://api.whatsapp.com/send?phone=${p.phone}&text=${encodeURIComponent(msg)}`
@@ -1455,7 +1455,7 @@ $("btnHistClear").addEventListener("click", ()=>{
 $("btnLive").addEventListener("click", ()=>{
   if(watchId!==null){ stopLive(); return; }
   if(!navigator.geolocation){ alert("Este navegador no permite acceder al GPS."); return; }
-  if(!lastOrdered){ alert("Primero calculá una ruta."); return; }
+  if(!lastOrdered){ alert("Primero calcula una ruta."); return; }
 
   $("btnLive").textContent="⏹ Detener modo reparto";
   $("liveBar").style.display="flex";
@@ -1489,7 +1489,7 @@ $("btnLive").addEventListener("click", ()=>{
     refreshLive();
   }, err=>{
     stopLive();
-    alert("No se pudo acceder al GPS. Verificá que la app tenga permiso de ubicación y que el GPS esté encendido.");
+    alert("No se pudo acceder al GPS. Verifica que la app tenga permiso de ubicación y que el GPS esté encendido.");
   }, {enableHighAccuracy:true, maximumAge:3000, timeout:15000});
 });
 
@@ -1537,7 +1537,7 @@ function buildDefaultTpl(){
   const cosa = $("bizWord").value || "pedido";
   const em = {moto:"🛵", auto:"🚗", camioneta:"🚚"}[vehName] || "🚚";
   const quien = biz ? `Te saluda {tienda} ${em}` : `Soy tu repartidor ${em}`;
-  return `¡Hola! ${quien}. Tu ${cosa} está en camino a {direccion}. Llegada estimada: entre las {desde} y las {hasta} hs. ¡Cualquier cosa me respondés por acá!`;
+  return `¡Hola! ${quien}. Tu ${cosa} está en camino a {direccion}. Llegada estimada: entre las {desde} y las {hasta} hs. ¡Cualquier cosa me respondes por aquí!`;
 }
 
 /* ─────────── seguimiento en vivo para el cliente (Supabase) ─────────── */
