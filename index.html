@@ -265,7 +265,7 @@
     <div class="logo">↯</div>
     <div style="flex:1">
       <h1>Ruta del Día</h1>
-      <p>Optimizador de entregas · orden inteligente de paradas · <b id="appVer">v40</b></p>
+      <p>Optimizador de entregas · orden inteligente de paradas · <b id="appVer">v41</b></p>
     </div>
     <button id="btnHist" title="Historial">🕘</button>
   </header>
@@ -305,6 +305,7 @@ Defensa 800, San Telmo | +5491133445566"></textarea>
       <div id="micStatus">Dicta la dirección completa; si tienes el teléfono, di <b>"teléfono"</b> y el número; para el número de pedido, di <b>"pedido"</b> y el código. Di <b>"siguiente"</b> para pasar a la próxima, o <b>"listo"</b> para terminar.</div>
     </div>
     <div class="hint">Una dirección por línea. Por voz: dicta tranquilo, con las pausas que necesites — la línea <b>solo cambia cuando dices "siguiente"</b> (o "listo" al terminar). El teléfono va al lado separado por <b>|</b> (ej: Humboldt 450 | 2233-4455), o dictandolo con la palabra "teléfono".</div>
+    <button class="btn btn-ghost" id="btnClearAll" style="margin-top:8px;padding:9px;font-size:13px">🧹 Borrar todas las direcciones y empezar jornada nueva</button>
 
     <div class="row">
       <div>
@@ -451,6 +452,7 @@ Defensa 800, San Telmo | +5491133445566"></textarea>
       <div class="links" id="gmapsLinks"></div>
       <button class="btn btn-ghost" id="btnCopy" style="margin-top:10px">📋 Copiar lista de paradas</button>
       <button class="btn btn-ghost" id="btnReset" style="margin-top:8px">↺ Nueva ruta</button>
+      <button class="btn btn-ghost" id="btnNewDay" style="margin-top:8px">🌅 Nueva jornada (borrar todo)</button>
     </div>
 
     <div class="footnote" id="engineNote"></div>
@@ -1912,6 +1914,25 @@ $("btnAddGo").addEventListener("click", async()=>{
   if(ok){ $("addAddr").value=""; $("addPhone").value=""; $("addPkg").value=""; msg(""); $("addForm").style.display="none"; }
   else msg("No se pudo agregar. Intenta de nuevo.");
 });
+
+/* ─────────── nueva jornada: borrar todo ─────────── */
+function newDay(){
+  if(!confirm("¿Borrar todas las direcciones y empezar una jornada nueva?\n\nEl historial de entregas se conserva.")) return;
+  stopLive();
+  try{ TRK.forEach((v,w)=>rpc("update_track",{p_write:w,p_status:"done"})); TRK.clear(); trkStopWatchIfIdle(); }catch(e){}
+  $("addrs").value=""; $("micStatus").innerHTML="";
+  buf=""; phoneBuf=""; pkgBuf=""; phoneMode=false; pkgMode=false;
+  gPoints=[]; gFailed=[]; editIdx=-1;
+  lastOrdered=null; lastResult=null; currentTrip=null;
+  $("results").style.display="none"; $("verifyCard").style.display="none"; $("errors").style.display="none";
+  $("stopList").innerHTML="";
+  try{ localStorage.removeItem(AKEY); }catch(e){}
+  saveDraft();
+  window.scrollTo({top:0,behavior:"smooth"});
+  $("addrs").focus();
+}
+$("btnClearAll").addEventListener("click", newDay);
+$("btnNewDay").addEventListener("click", newDay);
 
 /* ─────────── guardado automático: borrador y ruta en curso ─────────── */
 const DKEY="rdd_draft_v1", AKEY="rdd_active_v1";
