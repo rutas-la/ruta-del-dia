@@ -50,6 +50,11 @@
   #paywall button{width:100%;margin-top:10px;padding:13px;border-radius:12px;border:0;font-size:15px;font-weight:700;cursor:pointer}
   #paywall .go{background:var(--route);color:var(--ink)}
   #paywall .no{background:#eef1f4;color:#4a545e;font-weight:600}
+  #btnGuide{
+    width:44px;height:44px;border-radius:12px;border:1.5px solid var(--line);
+    background:#fff;font-size:20px;flex:none;display:flex;align-items:center;justify-content:center;
+    text-decoration:none;margin-right:8px;
+  }
   #btnHist{
     width:44px;height:44px;border-radius:12px;border:1.5px solid var(--line);
     background:#fff;font-size:20px;cursor:pointer;flex:none;
@@ -265,8 +270,9 @@
     <div class="logo">↯</div>
     <div style="flex:1">
       <h1>Ruta del Día</h1>
-      <p>Optimizador de entregas · orden inteligente de paradas · <b id="appVer">v41</b></p>
+      <p>Optimizador de entregas · orden inteligente de paradas · <b id="appVer">v42</b></p>
     </div>
+    <a id="btnGuide" href="guia.html" title="Guía de uso" aria-label="Guía de uso">📖</a>
     <button id="btnHist" title="Historial">🕘</button>
   </header>
 
